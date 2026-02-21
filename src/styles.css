@@ -1,0 +1,111 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@import url('https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=Instrument+Serif:ital@0;1&family=Space+Grotesk:wght@400;500;700&family=Sora:wght@500;700;800&display=swap');
+
+.font-display {
+  font-family: 'Sora', sans-serif;
+  letter-spacing: -0.06em;
+}
+
+.font-accent {
+  font-family: 'Instrument Serif', serif;
+  font-style: italic;
+  letter-spacing: -0.01em;
+}
+
+.font-body {
+  font-family: 'Space Grotesk', sans-serif;
+}
+
+.font-data {
+  font-family: 'IBM Plex Mono', monospace;
+}
+
+.dashboard-bg {
+  background:
+    linear-gradient(to right, rgba(236, 237, 248, 0.055) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(236, 237, 248, 0.055) 1px, transparent 1px),
+    radial-gradient(1050px 460px at 12% -4%, rgba(191, 219, 254, 0.18), transparent 62%),
+    radial-gradient(880px 460px at 88% 112%, rgba(167, 243, 208, 0.16), transparent 64%),
+    #0f1118;
+  background-size: 32px 32px, 32px 32px, 100% 100%, 100% 100%, 100% 100%;
+  position: relative;
+  isolation: isolate;
+}
+
+.dashboard-bg::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  opacity: .25;
+  mix-blend-mode: soft-light;
+  background-image: radial-gradient(rgba(255,255,255,.18) 0.6px, transparent 0.6px);
+  background-size: 3px 3px;
+  z-index: -1;
+}
+
+.reactive {
+  position: relative;
+  overflow: hidden;
+}
+
+.reactive::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: radial-gradient(circle at var(--mx, 50%) var(--my, 50%), rgba(255,255,255,.1), transparent 38%);
+  opacity: 0;
+  transition: opacity .2s ease;
+}
+
+.reactive:hover::before {
+  opacity: 1;
+}
+
+.reveal-in {
+  animation: revealIn .55s cubic-bezier(.2,.7,.2,1) both;
+}
+
+@keyframes revealIn {
+  from { opacity: 0; transform: translateY(10px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+.sweep {
+  position: relative;
+}
+
+.sweep::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: -8px;
+  height: 1px;
+  background: linear-gradient(90deg, transparent, rgba(191, 219, 254, 0.95), transparent);
+  animation: sweepLine 4.2s linear infinite;
+  transform-origin: left;
+}
+
+@keyframes sweepLine {
+  0% { transform: scaleX(0); opacity: 0; }
+  20% { transform: scaleX(1); opacity: 1; }
+  70% { transform: scaleX(1); opacity: 1; }
+  100% { transform: scaleX(0); opacity: 0; transform-origin: right; }
+}
+
+.action-card {
+  transition: transform .14s ease, border-color .14s ease, color .14s ease;
+}
+
+.action-card:hover {
+  transform: translate(-2px, -2px);
+}
+
+.action-card:active {
+  transform: translate(1px, 1px);
+}
