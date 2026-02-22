@@ -5,7 +5,7 @@ Personal operations dashboard with weather, quick links, work report drafting, a
 ## Features
 
 - **Live Weather** - Semarang weather with 12-hour forecast (Open-Meteo)
-- **Quick Launch** - 7 quick access links (Gmail, Calendar, Bitbucket, GitHub, ChatGPT, Gemini, OpenRouter)
+- **Quick Launch** - Customizable quick links (add/remove/reset, saved locally)
 - **Work Reports** - Dual journal system for Singapore (English) and Jakarta (Indonesian) work reports
 - **Scratchpad** - Local-only notes storage
 

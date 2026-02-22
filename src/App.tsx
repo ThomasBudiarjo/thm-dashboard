@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState, type FormEvent } from "react";
 
 type WeatherApiResponse = {
   current: {
@@ -17,15 +17,24 @@ type WeatherApiResponse = {
   };
 };
 
-const QUICK_ACTIONS = [
-  { label: "Gmail", url: "https://mail.google.com", tone: "mint" },
-  { label: "Calendar", url: "https://calendar.google.com", tone: "blue" },
-  { label: "Bitbucket", url: "https://bitbucket.org", tone: "violet" },
-  { label: "GitHub", url: "https://github.com", tone: "blue" },
-  { label: "ChatGPT", url: "https://chatgpt.com", tone: "mint" },
-  { label: "Gemini", url: "https://gemini.google.com", tone: "violet" },
-  { label: "OpenRouter", url: "https://openrouter.ai", tone: "blue" },
-] as const;
+type QuickActionTone = "mint" | "blue" | "violet";
+
+type QuickAction = {
+  id: string;
+  label: string;
+  url: string;
+  tone: QuickActionTone;
+};
+
+const DEFAULT_QUICK_ACTIONS: QuickAction[] = [
+  { id: "gmail", label: "Gmail", url: "https://mail.google.com", tone: "mint" },
+  { id: "calendar", label: "Calendar", url: "https://calendar.google.com", tone: "blue" },
+  { id: "bitbucket", label: "Bitbucket", url: "https://bitbucket.org", tone: "violet" },
+  { id: "github", label: "GitHub", url: "https://github.com", tone: "blue" },
+  { id: "chatgpt", label: "ChatGPT", url: "https://chatgpt.com", tone: "mint" },
+  { id: "gemini", label: "Gemini", url: "https://gemini.google.com", tone: "violet" },
+  { id: "openrouter", label: "OpenRouter", url: "https://openrouter.ai", tone: "blue" },
+];
 
 function weatherLabel(code: number): string {
   if (code === 0) return "Clear";
@@ -174,10 +183,32 @@ function buildJktDraft(source: string, yesterdayDate: string) {
   return `Waalaikumsalam,\n\nUpdate Activity *${yesterdayDate}*:\n\n${activityBlock}`;
 }
 
-function toneClass(tone: "mint" | "blue" | "violet") {
+function toneClass(tone: QuickActionTone) {
   if (tone === "mint") return "hover:border-[#a7f3d0] hover:text-[#a7f3d0]";
   if (tone === "violet") return "hover:border-[#d6bcfa] hover:text-[#d6bcfa]";
   return "hover:border-[#bfdbfe] hover:text-[#bfdbfe]";
+}
+
+function normalizeQuickActionUrl(rawUrl: string) {
+  const candidate = rawUrl.trim();
+  if (!candidate) return "";
+
+  const withProtocol = /^https?:\/\//i.test(candidate) ? candidate : `https://${candidate}`;
+
+  try {
+    const parsed = new URL(withProtocol);
+    if (parsed.protocol !== "http:" && parsed.protocol !== "https:") return "";
+    return parsed.toString();
+  } catch {
+    return "";
+  }
+}
+
+function createQuickActionId() {
+  if (typeof crypto !== "undefined" && typeof crypto.randomUUID === "function") {
+    return crypto.randomUUID();
+  }
+  return `link-${Date.now()}-${Math.random().toString(16).slice(2, 10)}`;
 }
 
 function App() {
@@ -190,6 +221,14 @@ function App() {
   const [scratchpad, setScratchpad] = useLocalStorageState("thm-dashboard-scratchpad-v2", "");
   const [sgJournal, setSgJournal] = useLocalStorageState("thm-dashboard-sg-journal-v1", "");
   const [jktJournal, setJktJournal] = useLocalStorageState("thm-dashboard-jkt-journal-v1", "");
+  const [quickActions, setQuickActions] = useLocalStorageState<QuickAction[]>(
+    "thm-dashboard-quick-actions-v1",
+    DEFAULT_QUICK_ACTIONS
+  );
+  const [quickLabel, setQuickLabel] = useState("");
+  const [quickUrl, setQuickUrl] = useState("");
+  const [quickTone, setQuickTone] = useState<QuickActionTone>("blue");
+  const [quickError, setQuickError] = useState("");
 
   const [sgDraft, setSgDraft] = useState("");
   const [jktDraft, setJktDraft] = useState("");
@@ -350,6 +389,51 @@ function App() {
     }
   };
 
+  const addQuickAction = (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+
+    const label = quickLabel.trim();
+    const normalizedUrl = normalizeQuickActionUrl(quickUrl);
+
+    if (!label) {
+      setQuickError("Add a label before saving.");
+      return;
+    }
+    if (!normalizedUrl) {
+      setQuickError("Use a valid URL like example.com.");
+      return;
+    }
+    if (quickActions.length >= 12) {
+      setQuickError("Maximum 12 links reached. Remove one first.");
+      return;
+    }
+
+    setQuickActions((prev) => [
+      ...prev,
+      {
+        id: createQuickActionId(),
+        label: label.slice(0, 28),
+        url: normalizedUrl,
+        tone: quickTone,
+      },
+    ]);
+
+    setQuickLabel("");
+    setQuickUrl("");
+    setQuickTone("blue");
+    setQuickError("");
+  };
+
+  const removeQuickAction = (id: string) => {
+    setQuickActions((prev) => prev.filter((item) => item.id !== id));
+    setQuickError("");
+  };
+
+  const resetQuickActions = () => {
+    setQuickActions(DEFAULT_QUICK_ACTIONS);
+    setQuickError("");
+  };
+
   return (
     <main className="min-h-screen bg-[#0f1118] text-[#ecedf8]">
       <div className="dashboard-bg min-h-screen px-4 py-6 sm:px-8 sm:py-8 lg:px-10">
@@ -459,24 +543,78 @@ function App() {
                   <h2 className="font-display text-3xl uppercase leading-none tracking-[-0.05em] text-[#a7f3d0] sm:text-4xl">
                     Quick Launch
                   </h2>
-                  <p className="font-data text-[11px] text-[#9ea7c8]">7 LINKS</p>
+                  <p className="font-data text-[11px] text-[#9ea7c8]">{quickActions.length} LINKS</p>
                 </div>
 
                 <div className="grid gap-2 sm:grid-cols-2">
-                  {QUICK_ACTIONS.map((item, index) => (
-                    <a
-                      key={item.label}
-                      href={item.url}
-                      target="_blank"
-                      rel="noreferrer"
-                      className={`action-card border border-[#3b4154] bg-[#10131c] px-3 py-2 text-sm text-[#ecedf8] ${toneClass(item.tone)}`}
+                  {quickActions.map((item, index) => (
+                    <div
+                      key={item.id}
+                      className={`action-card flex items-center gap-2 border border-[#3b4154] bg-[#10131c] px-3 py-2 text-sm text-[#ecedf8] ${toneClass(item.tone)}`}
                     >
-                      <span className="font-data mr-3 text-[10px] text-[#97a1c3]">{String(index + 1).padStart(2, "0")}</span>
-                      <span>{item.label}</span>
-                      <span className="float-right font-data text-[10px] text-[#97a1c3]">OPEN ↗</span>
-                    </a>
+                      <a href={item.url} target="_blank" rel="noreferrer" className="flex min-w-0 flex-1 items-center gap-2">
+                        <span className="font-data text-[10px] text-[#97a1c3]">{String(index + 1).padStart(2, "0")}</span>
+                        <span className="truncate">{item.label}</span>
+                        <span className="ml-auto font-data text-[10px] text-[#97a1c3]">OPEN ↗</span>
+                      </a>
+                      <button
+                        type="button"
+                        onClick={() => removeQuickAction(item.id)}
+                        className="border border-[#3d455b] bg-[#0f131c] px-2 py-1 font-data text-[10px] text-[#c9d1ef] hover:border-[#ffb0c2] hover:text-[#ffb0c2]"
+                      >
+                        DEL
+                      </button>
+                    </div>
                   ))}
                 </div>
+
+                {quickActions.length === 0 && (
+                  <p className="mt-3 font-data text-[10px] text-[#9ea7c8]">No links yet. Add your first one below.</p>
+                )}
+
+                <form onSubmit={addQuickAction} className="mt-3 border border-[#31384c] bg-[#10131c] p-3">
+                  <p className="mb-2 font-data text-[10px] tracking-[0.2em] text-[#98a2c4]">ADD CUSTOM LINK</p>
+                  <div className="grid gap-2 sm:grid-cols-2">
+                    <input
+                      value={quickLabel}
+                      onChange={(e) => setQuickLabel(e.target.value)}
+                      placeholder="Label (e.g. Drive)"
+                      className="w-full border border-[#3a4358] bg-[#0f131c] p-2 font-data text-xs text-[#ecedf8] outline-none placeholder:text-[#6f7899] focus:border-[#a7f3d0]"
+                    />
+                    <input
+                      value={quickUrl}
+                      onChange={(e) => setQuickUrl(e.target.value)}
+                      placeholder="URL (e.g. drive.google.com)"
+                      className="w-full border border-[#3a4358] bg-[#0f131c] p-2 font-data text-xs text-[#ecedf8] outline-none placeholder:text-[#6f7899] focus:border-[#bfdbfe]"
+                    />
+                  </div>
+
+                  <div className="mt-2 flex flex-wrap items-center gap-2">
+                    <select
+                      value={quickTone}
+                      onChange={(e) => setQuickTone(e.target.value as QuickActionTone)}
+                      className="border border-[#3a4358] bg-[#0f131c] px-2 py-1 font-data text-[10px] text-[#ecedf8] outline-none focus:border-[#d6bcfa]"
+                    >
+                      <option value="blue">Blue</option>
+                      <option value="mint">Mint</option>
+                      <option value="violet">Violet</option>
+                    </select>
+                    <button
+                      type="submit"
+                      className="border border-[#4f5a7a] bg-[#0f131c] px-3 py-1 font-data text-[10px] tracking-[0.08em] text-[#eef2ff] hover:-translate-y-[1px]"
+                    >
+                      ADD LINK
+                    </button>
+                    <button
+                      type="button"
+                      onClick={resetQuickActions}
+                      className="border border-[#3d455b] bg-[#0f131c] px-3 py-1 font-data text-[10px] tracking-[0.08em] text-[#c9d1ef] hover:-translate-y-[1px]"
+                    >
+                      RESET DEFAULT
+                    </button>
+                    {quickError && <p className="font-data text-[10px] text-[#ffb0c2]">{quickError}</p>}
+                  </div>
+                </form>
               </article>
             </section>
 
